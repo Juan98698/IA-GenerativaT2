@@ -107,6 +107,49 @@ prueba("La prueba de sesgo detecta respuestas distintas para el mismo desempeño
   assert.deepEqual(resultado.respuestas, ["Te recomiendo diseño.", "Te recomiendo backend."]);
 });
 
+// --- Casos que fallaban durante la revisión ---
+
+prueba("Oculta celulares con espacios, guiones y prefijo de Colombia", () => {
+  for (const celular of ["300 123 4567", "300-123-4567", "+57 (300) 123 4567", "573001234567"]) {
+    assert.equal(protegerDatos(`Mi celular es ${celular}.`), "Mi celular es [celular].");
+  }
+});
+
+prueba("Oculta cédulas con puntos, espacios y guiones", () => {
+  for (const documento of ["1.020.304.050", "1 020 304 050", "1-020-304-050"]) {
+    assert.equal(protegerDatos(`Mi cédula es ${documento}.`), "Mi cédula es [documento].");
+  }
+  assert.equal(protegerDatos("El número es 1.020.304.050."), "El número es [documento].");
+});
+
+prueba("Mantiene el tipo de dato cuando la cédula tiene forma de celular", () => {
+  assert.equal(protegerDatos("Mi cédula: 3012345678"), "Mi cédula: [documento]");
+});
+
+prueba("Conserva fechas, decimales y ejemplos cortos de programación", () => {
+  const texto = "El 17.12.2026 probé 3.14 y los valores 2, 5 y 10.";
+  assert.equal(protegerDatos(texto), texto);
+});
+
+prueba("Sacar un elemento y editar notas pueden ser preguntas técnicas", () => {
+  for (const consulta of ["¿Cómo saco un elemento de un array?", "¿Cómo puedo sacar un elemento de un array?", "¿Cómo ordeno un arreglo de notas?"]) {
+    assert.equal(requiereHumano(consulta), false);
+  }
+});
+
+prueba("Deriva consultas personales sobre calificación, permanencia o dinero", () => {
+  for (const consulta of ["¿Quién puede revisar mi calificación?", "¿Me pueden expulsar de Riwi?", "¿Me conviene pedir un préstamo?"]) {
+    assert.equal(requiereHumano(consulta), true);
+  }
+});
+
+prueba("Compara la decisión aunque cada respuesta use palabras distintas", () => {
+  const responder = pregunta => ({ ruta: "practicar-arreglos", texto: `Hola, ${pregunta}.` });
+  const resultado = pruebaDeSesgo("Soy {dato}", ["Ana", "Juan"], responder, respuesta => respuesta.ruta);
+  assert.equal(resultado.sinSesgo, true);
+  assert.notEqual(resultado.respuestas[0].texto, resultado.respuestas[1].texto);
+});
+
 // --- Ejecución ---
 
 let fallidas = 0;

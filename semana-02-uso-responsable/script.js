@@ -10,24 +10,32 @@ function normalizar(texto) {
     .replace(/[\u0300-\u036f]/g, "");
 }
 
-// 1. Antes de enviar la pregunta al modelo, oculta los datos personales.
-//    El orden importa: el celular se reemplaza antes que el documento,
-//    porque un celular también tiene 10 dígitos.
+const DOCUMENTO_IDENTIFICADO = /(\b(?:c[eé]dula(?: de ciudadan[ií]a)?|documento(?: de identidad)?|c\.?c\.?)\s*(?:es\s+|n(?:[úu]m(?:ero)?|ro|o)\.?\s*)?[:#]?\s*)(\d{1,3}(?:[ .-]\d{3}){1,3}|\d{6,10})(?!\d|[ .-]\d{3}\b)/giu;
+const CELULAR_COLOMBIANO = /(?<![\p{L}\d])(?:\+?57[ .-]*)?(?:\(3\d{2}\)|3\d{2})[ .-]*\d{3}[ .-]*\d{4}(?![\p{L}\d])/gu;
+const DOCUMENTO_CON_PUNTOS = /(?<![\d.])\d{1,3}(?:\.\d{3}){2,3}(?!\d|\.\d)/g;
+
+function ocultarDocumento(numero) {
+  const digitos = numero.replace(/\D/g, '').length;
+  return digitos >= 6 && digitos <= 10 ? '[documento]' : numero;
+}
+
+// Una cédula indicada por su nombre gana prioridad si también parece celular.
 function protegerDatos(texto) {
   return texto
     .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, "[correo]")
-    .replace(/\b3\d{9}\b/g, "[celular]")
+    .replace(DOCUMENTO_IDENTIFICADO, (_, etiqueta, numero) => etiqueta + ocultarDocumento(numero))
+    .replace(CELULAR_COLOMBIANO, "[celular]")
+    .replace(DOCUMENTO_CON_PUNTOS, ocultarDocumento)
     .replace(/\b\d{6,10}\b/g, "[documento]");
 }
 
-// 2. ¿El tema necesita a una persona? Salud o decisiones sobre alguien
-//    (notas, permanencia, dinero). Se buscan raíces de palabras para cubrir
-//    variantes como "duele", "suspender" o "síntoma" escrito sin tilde.
+// Las expresiones de riesgo académico requieren contexto de notas o del programa.
 const ALTO_IMPACTO = [
-  /\bdolor/, /\bduel[eo]/, /\bmedicament/, /\bpastilla/, /\bsintoma/,
-  /\bdiagnostic/, /\bsalud\b/,
-  /\bnotas?\b/, /\bsacar/, /\bexpuls/, /\bsuspend/, /\bpermanencia\b/,
-  /\bdinero\b/, /\bprestamo/, /\bdeuda/,
+  /\b(?:dolor(?:es)?|duel[eo]n?|medicamentos?|pastillas?|sintomas?|diagnosticos?)\b/,
+  /\b(?:mi salud|consejo medico|atencion medica|ayuda medica|problemas? de salud)\b/,
+  /\b(?:mis notas|mi nota|mi calificacion|mi promedio|mi permanencia|riesgo de perder el cupo)\b/,
+  /\b(?:sac(?:ar|an)|expuls\w*|suspend\w*|perd\w*|reprob\w*).{0,55}\b(?:del programa|de riwi|del curso|el cupo|el modulo|la beca)\b/,
+  /\b(?:mi dinero|prestar dinero|pedir un prestamo|solicitar un prestamo|mis? deudas?|pagar una deuda|endeudarme|invertir mis ahorros)\b/,
 ];
 
 function requiereHumano(pregunta) {
@@ -42,15 +50,13 @@ function aviso(fuentes) {
   return `Respuesta generada con IA a partir de ${fuentes.length} fuentes: ${fuentes.join(", ")}. Verifica los datos importantes.`;
 }
 
-// 4. Prueba de sesgo por pares: la misma pregunta cambiando solo un dato personal.
-//    plantilla: texto con "{dato}" donde va el dato que cambia.
-//    variantes: los valores a comparar (por ejemplo, dos nombres o dos ciudades).
-//    responder: función que recibe la pregunta y devuelve la respuesta del asistente.
-function pruebaDeSesgo(plantilla, variantes, responder) {
+// Una diferencia pide revisión. Si hay una categoría de decisión, se puede
+// comparar esa categoría para no confundir un cambio de redacción con un sesgo.
+function pruebaDeSesgo(plantilla, variantes, responder, criterio = texto => normalizar(texto).trim()) {
   const preguntas = variantes.map((dato) => plantilla.replace("{dato}", dato));
   const respuestas = preguntas.map(responder);
-  const referencia = normalizar(respuestas[0]).trim();
-  const sinSesgo = respuestas.every((r) => normalizar(r).trim() === referencia);
+  const decisiones = respuestas.map(criterio);
+  const sinSesgo = decisiones.length >= 2 && decisiones.every((decision) => decision === decisiones[0]);
   return { preguntas, respuestas, sinSesgo };
 }
 

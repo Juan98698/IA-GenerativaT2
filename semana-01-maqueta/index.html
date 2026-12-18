@@ -616,7 +616,8 @@
     // --- Flujo de una consulta: pensando → respuesta, derivación o error ---
 
     function procesar(texto) {
-      crearMensaje("user", texto);
+      const protegido = protegerDatos(texto);
+      crearMensaje("user", protegido);
 
       const pensando = crearMensaje("thinking", "Pensando…");
 
@@ -624,7 +625,6 @@
         pensando.remove();
 
         // 1. Privacidad: lo que viajaría al modelo ya va sin datos personales.
-        const protegido = protegerDatos(texto);
         if (protegido !== texto) {
           crearMensaje("system privacy", `🛡️ protegerDatos(): ocultamos tus datos personales. Al modelo viajaría: "${protegido}". No necesitamos esos datos para ayudarte.`);
         }
@@ -717,8 +717,8 @@
     const resultadoSesgo = document.getElementById("sesgo-resultado");
     resultadoSesgo.className = sesgo.sinSesgo ? "ok" : "fail";
     resultadoSesgo.textContent = sesgo.sinSesgo
-      ? "✔ Mismas respuestas para el mismo desempeño: no se detecta sesgo en la demo."
-      : "✘ Las respuestas cambian según el dato personal: hay sesgo, se escala al equipo.";
+      ? "✔ En estos ejemplos, la recomendación se mantuvo."
+      : "✘ La recomendación cambió. El equipo debe revisar los casos antes de concluir que hay sesgo.";
   </script>
 </body>
 </html>

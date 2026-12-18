@@ -15,7 +15,7 @@ Asistente de conocimiento para coders de Riwi (JavaScript, HTML y CSS). Célula 
 | `aviso()` | Indica que la respuesta la generó una IA y cita las fuentes, si las hay |
 | `pruebaDeSesgo()` | Repite una pregunta cambiando un solo dato personal y compara las respuestas |
 
-Las reglas están en [`semana-02-uso-responsable/script.js`](semana-02-uso-responsable/script.js) y tienen 12 pruebas ([`pruebas.js`](semana-02-uso-responsable/pruebas.js)). Esas pruebas comprueban las funciones de este repo, no la app publicada.
+Las reglas están en [`semana-02-uso-responsable/script.js`](semana-02-uso-responsable/script.js) y tienen 19 pruebas ([`pruebas.js`](semana-02-uso-responsable/pruebas.js)). Las pruebas cubren el código de este repositorio. La app publicada tiene su propio servidor.
 
 ## 2. Uso por varios usuarios
 
@@ -53,7 +53,7 @@ Qué no se puede prometer: con un modelo real, estas medidas reducen el riesgo, 
 
 | Comprobado | No comprobado |
 |------------|---------------|
-| Las 12 pruebas del repo pasan | Qué texto recibe exactamente el modelo (se vio el aviso de que se ocultan los datos, no el envío) |
+| Pasan las 19 pruebas del repositorio | Qué texto recibe exactamente el modelo de Lovable (se vio el aviso de ocultamiento en la revisión de la app) |
 | La maqueta funciona: estados, error con reintento, derivación y aviso | El comportamiento con más de dos usuarios a la vez |
 | Enlace público, el 2026-12-17: respuesta real a una pregunta de programación, derivación por salud sin llamar a la IA, aviso de ocultar un correo, aviso de IA, y que la conversación desaparece al recargar | El error con reintento en la app publicada |
 | Dos navegadores a la vez no comparten la conversación; la clave no está en el código del navegador | |
